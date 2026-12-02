@@ -4,6 +4,7 @@ var tab = 'home';
 var filter = 'all';
 var playing = null;
 var mixDraft = null;
+var mixDraftName = null;
 var checkinDraft = { woke: '', loud: '', liked: '' };
 
 function native(){ return (typeof Native !== 'undefined') ? Native : null; }
@@ -25,7 +26,7 @@ function toMin(t){ if(!t) return 405; var p = String(t).split(':'); return (+p[0
 function presetOf(id){ return (S.presets||[]).filter(function(p){return p.id===id;})[0] || (S.presets||[])[0]; }
 function soundOf(id){ return (S.library||[]).filter(function(s){return s.id===id;})[0] || {name:'Sound',blurb:''}; }
 function mixName(){
-  if (S.presetId === 'custom') return S.mixName || localStorage.getItem('mixName') || 'My pre-alarm';
+  if (S.presetId === 'custom') return S.mixName || 'My pre-alarm';
   return presetOf(S.presetId) ? presetOf(S.presetId).name : 'Ocean Air';
 }
 function mixFromPreset(p, pre){
@@ -257,7 +258,7 @@ function builderSheet(){
   if (!mixDraft) mixDraft = ((S.mix && S.mix.length) ? S.mix : mixFromPreset(presetOf(S.presetId), pre))
       .map(function(m){ return { id:m.id, minute:m.minute, level:m.level }; });
   var h = '<h2 style="margin-top:0">Build your own</h2>'
-    + '<input id="mixname" value="'+esc(mixName())+'" placeholder="Name this pre-alarm" '
+    + '<input id="mixname" value="'+esc(mixDraftName != null ? mixDraftName : mixName())+'" placeholder="Name this pre-alarm" '
     + 'style="width:100%;background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:14px;'
     + 'padding:13px 14px;color:var(--txt);font-size:16px">';
   h += '<div class="card tight" style="margin-top:12px">';
@@ -443,7 +444,7 @@ document.addEventListener('click', function(ev){
       var p = presetOf(id);
       save({ presetId:id, mix: mixFromPreset(p, S.preMin) });
       closeSheet(); toast(p.name + ' selected'); break;
-    case 'builder': mixDraft = null; builderSheet(); break;
+    case 'builder': mixDraft = null; mixDraftName = null; builderSheet(); break;
     case 'filter': filter = el.getAttribute('data-cat'); render(); break;
     case 'play-sound':
       if (playing === id) { native().stopAudio(); playing = null; }
@@ -452,18 +453,19 @@ document.addEventListener('click', function(ev){
     case 'add-mix':
       addToMix(id); break;
     case 'add-mix-sheet':
+      captureMixName();
       mixDraft = mixDraft || [];
       if (!mixDraft.some(function(m){return m.id===id;}))
         mixDraft.push({ id:id, minute:0, level:100 });
       builderSheet(); break;
     case 'rm-mix':
+      captureMixName();
       mixDraft.splice(i,1); builderSheet(); break;
     case 'save-mix':
-      var nm = (document.getElementById('mixname')||{}).value || 'My pre-alarm';
-      localStorage.setItem('mixName', nm);
+      var nm = (document.getElementById('mixname')||{}).value || mixDraftName || 'My pre-alarm';
       mixDraft.sort(function(a,b){ return a.minute-b.minute; });
       save({ presetId:'custom', mix: mixDraft, mixName: nm });
-      mixDraft = null; closeSheet(); toast('Saved'); break;
+      mixDraft = null; mixDraftName = nm; closeSheet(); toast('Saved'); break;
     case 'listen-draft':
       native().preview(JSON.stringify(mixDraft || [])); toast('Playing your draft'); break;
     case 'pick-sound': native().pickSound(); break;
@@ -548,6 +550,8 @@ document.addEventListener('input', function(ev){
     native().save(JSON.stringify({ baseVolume: v }));
     var lab = document.querySelector('.big.mono');
     if (lab) lab.textContent = v + '%';
+  } else if (act === 'mixname') {
+    mixDraftName = el.value;
   } else if (act === 'mix-minute' || act === 'mix-level') {
     var i = parseInt(el.getAttribute('data-i'),10);
     if (!mixDraft || !mixDraft[i]) return;
@@ -594,6 +598,10 @@ function startTapGame(){
 }
 
 /* ---------- mix helpers ---------- */
+function captureMixName(){
+  var el = document.getElementById('mixname');
+  if (el && el.value) mixDraftName = el.value;
+}
 function addToMix(id){
   var mix = (S.mix||[]).slice();
   if (mix.some(function(m){ return m.id===id; })) { toast('Already in this pre-alarm'); return; }
