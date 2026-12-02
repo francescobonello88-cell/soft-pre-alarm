@@ -30,183 +30,181 @@ function mixName(){
   return presetOf(S.presetId) ? presetOf(S.presetId).name : 'Ocean Air';
 }
 function mixFromPreset(p, pre){
-  return (p.mix||[]).map(function(m){
+  return ((p && p.mix) || []).map(function(m){
     return { id:m.id, minute: Math.round(m.frac * Math.max(0, pre-1)), level:m.level };
   });
 }
 function todayStr(){ var d = new Date(); return d.getFullYear()+'-'+two(d.getMonth()+1)+'-'+two(d.getDate()); }
 
 /* ---------- home ---------- */
+function dateLine(){
+  try { return new Date().toLocaleDateString('en-GB', { weekday:'long', day:'numeric', month:'long' }); }
+  catch(e){ return ''; }
+}
 function homeHTML(){
-  var pre = S.preMin, alarm = S.alarmMin;
-  var start = alarm - pre;
+  var pre = S.preMin, alarm = S.alarmMin, start = alarm - pre;
   var mix = (S.mix && S.mix.length) ? S.mix : mixFromPreset(presetOf(S.presetId), pre);
   var last = (S.history||[])[0];
   var ck = last ? (S.checkins||[]).filter(function(c){return c.date===last.date;})[0] : null;
   var h = '';
 
   h += '<div class="hero">'
-    + '<div class="label">Your alarm rings at</div>'
+    + '<div class="date">'+esc(dateLine())+'</div>'
     + '<input type="time" class="bigtime" value="'+esc(S.alarmText)+'" data-act="alarm">'
-    + '<div class="small">Pre-alarm starts at '+fmt(start)+' and stops the moment your alarm rings.</div>'
+    + '<div class="meta">Pre-alarm '+pre+' min &middot; sound from '+fmt(start)+'</div>'
     + '</div>';
 
-  h += '<div class="chips">';
+  h += '<div class="sec"><div class="label">Length</div><div class="chips">';
   [5,10,15,20,30,45].forEach(function(m){
     h += '<button class="chip'+(m===pre?' on':'')+'" data-act="pre" data-min="'+m+'">'+m+' min</button>';
   });
-  h += '</div>';
+  h += '</div></div>';
 
-  /* chosen pre-alarm */
   var preset = presetOf(S.presetId);
-  var desc = (S.presetId==='custom') ? 'Your own mix' : (preset ? preset.desc : '');
-  h += '<div class="card">'
-    + '<div class="row between">'
-    +   '<div class="grow"><div class="card-title">'+esc(mixName())+'</div>'
-    +   '<div class="card-sub">'+esc(desc)+'</div></div>'
-    +   '<button class="btn ghost" data-act="preset-list">Change</button>'
-    + '</div>';
-  h += '<div class="tl">';
+  var desc = (S.presetId === 'custom')
+      ? (mix.length + (mix.length === 1 ? ' sound' : ' sounds'))
+      : (preset ? preset.desc : '');
+  h += '<div class="sec">'
+    + '<div class="row between"><div class="grow">'
+    +   '<div class="name">'+esc(mixName())+'</div>'
+    +   '<div class="sub">'+esc(desc)+'</div></div>'
+    +   '<button class="link" data-act="listen">Listen</button>'
+    + '</div>'
+    + '<div class="tl">';
   mix.forEach(function(m){
-    var left = Math.max(0, Math.min(100, (m.minute/Math.max(1,pre))*100));
+    var left = Math.max(0, Math.min(100, (m.minute / Math.max(1, pre)) * 100));
     h += '<div class="tl-mark" style="left:'+left+'%"></div>';
-    h += '<div class="tl-lbl" style="left:'+left+'%">'+esc(soundOf(m.id).name)+'</div>';
   });
-  h += '</div>';
-  h += '<div class="tl-scale"><span>'+fmt(start)+'</span><span>'+fmt(alarm)+'</span></div>';
-  h += '<div class="row mt">'
-    +  '<button class="btn grow" data-act="listen">&#9654; Listen</button>'
-    +  '<button class="btn ghost" data-act="stop-audio">Stop</button>'
-    +  '<button class="btn ghost" data-act="builder">Edit</button>'
-    + '</div>';
-  h += '</div>';
+  h += '</div>'
+    + '<div class="row between tiny"><span>'+fmt(start)+'</span><span>'+fmt(alarm)+'</span></div>'
+    + '<div class="links">'
+    +   '<button class="link" data-act="preset-list">Change</button>'
+    +   '<button class="link" data-act="builder">Edit</button>'
+    +   '<button class="link" data-act="stop-audio">Stop</button>'
+    + '</div></div>';
 
-  /* night switch */
-  h += '<div class="card tight"><div class="row between">'
-    + '<div class="grow"><div class="card-title">Night</div>'
-    + '<div class="card-sub">'+(S.armed ? ('Next: '+esc(S.nextText)) : 'Off. Switch on before bed.')+'</div></div>'
+  h += '<div class="sec"><div class="row between">'
+    + '<div class="grow"><div class="name">Night</div>'
+    + '<div class="sub">'+(S.armed ? ('On &middot; next '+esc(S.nextText)) : 'Off')+'</div></div>'
     + '<div class="switch'+(S.armed?' on':'')+'" data-act="toggle"><span></span></div>'
     + '</div></div>';
 
-  /* last night */
+  h += '<div class="sec">';
   if (last) {
-    var mins = Math.round((last.playedSec||0)/60);
-    h += '<div class="card tight"><div class="row between">'
-      + '<div class="grow"><div class="card-title">Last night</div>'
-      + '<div class="card-sub">'+(last.ok ? ('Played '+mins+' min of '+esc(last.mixName||'your pre-alarm')) :
-          'Did not play')+(last.issue ? ' · '+esc(last.issue) : '')+'</div></div>'
-      + (last.ok && !ck ? '<button class="btn" data-act="checkin">How did it go?</button>' : '')
-      + '</div></div>';
+    h += '<div class="row between"><span class="sub">Last night</span><span class="val">'
+      + (last.ok ? (Math.round((last.playedSec||0)/60)+' min &middot; '+esc(last.mixName||'played')) : 'Did not play')
+      + '</span></div>';
   }
-  if (S.lastIssue) {
-    h += '<div class="card tight"><div class="row"><span class="pill warn">Heads up</span></div>'
-      + '<div class="card-sub" style="margin-top:8px">'+esc(S.lastIssue)+'</div>'
-      + '<button class="btn ghost mt" data-act="diag">Diagnostics</button></div>';
+  h += '<div class="row between" data-act="sleep-sheet" style="cursor:pointer">'
+    + '<span class="sub">Sleep Aid</span>'
+    + '<span class="val">'+esc(soundOf(S.sleepSound).name)+' &middot; '+S.sleepMinutes+' min</span></div>';
+  if (last && last.ok && !ck) {
+    h += '<div class="row between" data-act="checkin" style="cursor:pointer">'
+      + '<span class="sub">How did you wake up?</span><span class="val accent">Answer</span></div>';
   }
+  h += '</div>';
 
-  /* setup warnings */
-  var warn = '';
-  if (!S.notifOk) warn += row('Notifications are off','The night cannot show its stop button.', 'ask-notif','Allow');
-  if (!S.exactOk) warn += row('Exact alarms are off','Android may start the sound late.', 'ask-exact','Allow');
-  if (!S.batteryOk) warn += row('Battery saving is on','Your phone may stop the app at night.', 'ask-battery','Fix');
-  if (warn) h += '<div class="card"><div class="card-title" style="margin-bottom:6px">Make it reliable</div>'+warn+'</div>';
-
-  h += '<div class="card tight" data-act="sleep-sheet" style="cursor:pointer">'
-    + '<div class="row between"><div class="grow"><div class="card-title">Sleep Aid</div>'
-    + '<div class="card-sub">Sound to fall asleep to</div></div><div class="chev">&#8250;</div></div></div>';
-
-  h += '<p class="small center" style="margin:18px 0 4px">Soft Pre-Alarm never rings. Your own alarm wakes you.</p>';
+  var issues = [];
+  if (!S.notifOk) issues.push(['Notifications are off', 'ask-notif']);
+  if (!S.exactOk) issues.push(['Exact alarms are off', 'ask-exact']);
+  if (!S.batteryOk) issues.push(['Battery saving is on', 'ask-battery']);
+  if (S.lastIssue) issues.push([S.lastIssue, 'diag']);
+  if (issues.length) {
+    h += '<div class="sec">';
+    issues.forEach(function(it){
+      h += '<div class="row between issue" data-act="'+it[1]+'" style="cursor:pointer">'
+        + '<span class="val">'+esc(it[0])+'</span><span class="val accent">Fix</span></div>';
+    });
+    h += '</div>';
+  }
   return h;
-}
-function row(t, s, act, label){
-  return '<div class="item"><div class="grow"><div class="t">'+t+'</div><div class="s">'+s+'</div></div>'
-    + '<button class="btn" data-act="'+act+'">'+label+'</button></div>';
 }
 
 /* ---------- sounds ---------- */
 function soundsHTML(){
-  var h = '<h1>Sounds</h1><p class="lead">Sixteen finished sounds. Tap to hear one.</p>';
-  h += '<div class="card tight" data-act="builder" style="cursor:pointer"><div class="row between">'
-    + '<div class="grow"><div class="card-title">Build your own</div>'
-    + '<div class="card-sub">Pick sounds, set the minute and the loudness</div></div>'
-    + '<div class="chev">&#8250;</div></div></div>';
-  h += '<div class="chips" style="margin-top:8px">';
+  var h = '<h1>Sounds</h1>';
+  h += '<div class="sec"><div class="row between" data-act="builder" style="cursor:pointer">'
+    + '<div class="grow"><div class="name">Build your own</div>'
+    + '<div class="sub">Per-sound minute and loudness</div></div>'
+    + '<span class="val accent">Open</span></div></div>';
+  h += '<div class="chips" style="margin-top:18px">';
   [['all','All'],['quiet','Quiet'],['medium','Medium'],['louder','Louder'],['your','Your files']].forEach(function(f){
     h += '<button class="chip'+(filter===f[0]?' on':'')+'" data-act="filter" data-cat="'+f[0]+'">'+f[1]+'</button>';
   });
   h += '</div>';
   var list = (S.library||[]).filter(function(s){ return filter==='all' || s.category===filter; });
-  if (!list.length) h += '<p class="small">Nothing here yet. Add your own file below.</p>';
   h += '<div class="list">';
+  if (!list.length) h += '<div class="item"><span class="s">Nothing here yet.</span></div>';
   list.forEach(function(s){
     var isPlaying = playing === s.id;
     h += '<div class="item">'
       + '<div class="grow"><div class="t">'+esc(s.name)+'</div><div class="s">'+esc(s.blurb)+'</div></div>'
-      + '<button class="iconbtn'+(isPlaying?' play':'')+'" data-act="play-sound" data-id="'+esc(s.id)+'">'
-      + (isPlaying ? '&#10073;&#10073;' : '&#9654;')+'</button>'
-      + '<button class="iconbtn" data-act="add-mix" data-id="'+esc(s.id)+'">+</button>';
-    if (s.category === 'your') h += '<button class="iconbtn" data-act="del-sound" data-id="'+esc(s.id)+'">&#10005;</button>';
+      + '<button class="link" data-act="play-sound" data-id="'+esc(s.id)+'">'+(isPlaying?'Stop':'Play')+'</button>'
+      + '<button class="link" data-act="add-mix" data-id="'+esc(s.id)+'">Add</button>';
+    if (s.category === 'your') h += '<button class="link" data-act="del-sound" data-id="'+esc(s.id)+'">Delete</button>';
     h += '</div>';
   });
   h += '</div>';
-  h += '<button class="btn block mt" data-act="pick-sound">+ Add your own audio file</button>';
-  h += '<p class="hint">Your own files stay on this phone. Nothing is uploaded.</p>';
+  h += '<div class="sec"><button class="link" data-act="pick-sound">Add your own audio file</button>'
+    + '<div class="hint">Your own files stay on this phone. Nothing is uploaded.</div></div>';
   return h;
 }
 
 /* ---------- profile ---------- */
 function profileHTML(){
   var h = '<h1>Profile</h1>';
-  h += '<div class="card">'
-    + '<div class="row between"><div class="card-title">Base Volume</div>'
-    + '<div class="big mono">'+S.baseVolume+'%</div></div>'
+  h += '<div class="sec">'
+    + '<div class="row between"><span class="name">Base Volume</span><span class="val mono">'+S.baseVolume+'%</span></div>'
     + '<input type="range" min="5" max="100" step="5" value="'+S.baseVolume+'" data-act="base-vol">'
-    + '<div class="small">The app sets the phone to this volume before the pre-alarm and puts your old volume back after. Your own volume buttons always win.</div>'
-    + '<button class="btn block mt" data-act="room">Check in my room (45 s)</button>'
+    + '<div class="sub">Sets the phone to this volume before the pre-alarm and puts your old volume back after. Your own volume buttons always win.</div>'
+    + '<div class="links"><button class="link" data-act="room">Check in my room, 45 s</button></div>'
     + '</div>';
 
-  h += '<h2>Every morning</h2><div class="card tight">'
+  h += '<h2>Every morning</h2><div class="sec">'
     + toggleRow('Minutes Call','A voice says how many minutes are left','minutes-call',S.minutesCall)
-    + toggleRow('Tap game','A 15-second game in the morning','tapgame',S.tapGame)
+    + toggleRow('Tap game','15 seconds in the morning','tapgame',S.tapGame)
     + '</div>';
 
-  h += '<h2>Sleep Aid</h2><div class="card tight" data-act="sleep-sheet" style="cursor:pointer">'
-    + '<div class="row between"><div class="grow"><div class="card-title">'+esc(soundOf(S.sleepSound).name)+'</div>'
-    + '<div class="card-sub">'+S.sleepMinutes+' min'+(S.sleepFade?' · slow fade in and out':'')+'</div></div>'
-    + '<div class="chev">&#8250;</div></div></div>';
+  h += '<h2>Sleep Aid</h2><div class="sec"><div class="row between" data-act="sleep-sheet" style="cursor:pointer">'
+    + '<div class="grow"><div class="name">Sleep Aid</div>'
+    + '<div class="sub">'+esc(soundOf(S.sleepSound).name)+' &middot; '+S.sleepMinutes+' min'+(S.sleepFade?' &middot; fade':'')+'</div></div>'
+    + '<span class="val accent">Open</span></div></div>';
 
-  h += '<h2>Auto Start</h2><div class="card tight">'
+  h += '<h2>Auto Start</h2><div class="sec">'
     + toggleRow('Switch the night on by itself','On the days you choose','auto-start',S.autoStart)
     + '<div class="dayrow">';
   [['Mon',2],['Tue',3],['Wed',4],['Thu',5],['Fri',6],['Sat',7],['Sun',1]].forEach(function(d){
     var on = (S.days||[]).indexOf(d[1]) >= 0;
     h += '<button class="day'+(on?' on':'')+'" data-act="day" data-dow="'+d[1]+'">'+d[0]+'</button>';
   });
-  h += '</div><div class="hint">These are the mornings you want the pre-alarm.</div></div>';
+  h += '</div><div class="hint">The mornings you want the pre-alarm.</div></div>';
 
-  h += '<h2>Bedtime</h2><div class="card tight">'
+  h += '<h2>Bedtime</h2><div class="sec">'
     + toggleRow('One silent reminder','At '+esc(S.bedtimeText)+', to switch the night on','bedtime-on',S.bedtimeOn)
-    + '<div class="row mt"><div class="grow small">Reminder time</div>'
-    + '<input type="time" value="'+esc(S.bedtimeText)+'" data-act="bedtime-time" style="background:transparent;border:0;color:#EDF0FF;font-size:17px;text-align:right"></div>'
-    + '</div>';
+    + '<div class="row between" style="margin-top:16px"><span class="sub">Reminder time</span>'
+    + '<input type="time" value="'+esc(S.bedtimeText)+'" data-act="bedtime-time" '
+    + 'style="width:auto;background:transparent;border:0;color:#ECEDF2;font-size:15px;text-align:right;padding:0">'
+    + '</div></div>';
 
-  h += '<h2>More</h2><div class="card tight">'
+  h += '<h2>More</h2><div class="sec">'
     + linkRow('History','Every night the pre-alarm played','history')
     + linkRow('Help &amp; Tips','A guide to every screen','help')
     + linkRow('Diagnostics','Why a night did or did not play','diag')
     + linkRow('Privacy','What leaves this phone','privacy')
     + '</div>';
 
-  h += '<p class="small center mt">Soft Pre-Alarm '+esc(S.version)+' · no account, no ads, no microphone</p>';
+  h += '<p class="small center" style="margin:24px 0 4px">Version '+esc(S.version)+' &middot; no account, no ads, no microphone</p>';
   return h;
 }
 function toggleRow(t, s, act, on){
-  return '<div class="item"><div class="grow"><div class="t">'+t+'</div><div class="s">'+s+'</div></div>'
+  return '<div class="row between">'
+    + '<div class="grow"><div class="name" style="font-size:15px">'+t+'</div><div class="sub">'+s+'</div></div>'
     + '<div class="switch'+(on?' on':'')+'" data-act="'+act+'"><span></span></div></div>';
 }
 function linkRow(t, s, act){
-  return '<div class="item" data-act="'+act+'"><div class="grow"><div class="t">'+t+'</div>'
-    + '<div class="s">'+s+'</div></div><div class="chev">&#8250;</div></div>';
+  return '<div class="row between" data-act="'+act+'" style="cursor:pointer">'
+    + '<div class="grow"><div class="name" style="font-size:15px">'+t+'</div><div class="sub">'+s+'</div></div>'
+    + '<span class="val accent">Open</span></div>';
 }
 
 /* ---------- render ---------- */
@@ -245,9 +243,9 @@ function presetSheet(){
     var names = (p.mix||[]).map(function(m){ return soundOf(m.id).name; }).join(' · ');
     var on = p.id === S.presetId;
     h += '<div class="item"><div class="grow" data-act="pick-preset" data-id="'+esc(p.id)+'">'
-      + '<div class="t">'+esc(p.name)+(on?' <span class="pill">In use</span>':'')+'</div>'
+      + '<div class="t">'+esc(p.name)+(on?' <span class="s">in use</span>':'')+'</div>'
       + '<div class="s">'+esc(names)+'</div></div>'
-      + '<button class="iconbtn play" data-act="listen-preset" data-id="'+esc(p.id)+'">&#9654;</button></div>';
+      + '<button class="link" data-act="listen-preset" data-id="'+esc(p.id)+'">Listen</button></div>';
   });
   h += '</div>';
   sheet(h);
@@ -259,13 +257,13 @@ function builderSheet(){
       .map(function(m){ return { id:m.id, minute:m.minute, level:m.level }; });
   var h = '<h2 style="margin-top:0">Build your own</h2>'
     + '<input id="mixname" value="'+esc(mixDraftName != null ? mixDraftName : mixName())+'" placeholder="Name this pre-alarm" '
-    + 'style="width:100%;background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:14px;'
-    + 'padding:13px 14px;color:var(--txt);font-size:16px">';
-  h += '<div class="card tight" style="margin-top:12px">';
+    + 'style="width:100%;background:transparent;border:0;border-bottom:1px solid var(--line);'
+    + 'padding:10px 0;color:var(--txt);font-size:16px">';
+  h += '<div style="margin-top:14px">';
   mixDraft.forEach(function(m, i){
     h += '<div style="padding:10px 0;border-bottom:1px solid rgba(255,255,255,.06)">'
-      + '<div class="row between"><div class="card-title">'+esc(soundOf(m.id).name)+'</div>'
-      + '<button class="iconbtn" data-act="rm-mix" data-i="'+i+'">&#10005;</button></div>'
+      + '<div class="row between"><div class="name" style="font-size:15px">'+esc(soundOf(m.id).name)+'</div>'
+      + '<button class="link" data-act="rm-mix" data-i="'+i+'">Remove</button></div>'
       + '<div class="row"><div class="small" style="width:74px">Minute '+m.minute+'</div>'
       + '<input type="range" min="0" max="'+Math.max(0,pre-1)+'" value="'+m.minute+'" data-act="mix-minute" data-i="'+i+'"></div>'
       + '<div class="row"><div class="small" style="width:74px">Loud '+m.level+'%</div>'
@@ -320,7 +318,7 @@ function sleepSheet(){
     h += '<button class="chip'+(S.sleepMinutes===m?' on':'')+'" data-act="sleep-min" data-min="'+m+'">'+m+' min</button>';
   });
   h += '</div>';
-  h += '<div class="card tight" style="margin-top:14px">'
+  h += '<div style="margin-top:18px">'
     + toggleRow('Slow fade in and out','Quiet at the start, quiet at the end','sleep-fade',S.sleepFade)+'</div>';
   h += '<div class="row mt"><button class="btn primary grow" data-act="sleep-start">Start</button>'
     + '<button class="btn ghost" data-act="stop-audio">Stop</button></div>';
@@ -378,19 +376,19 @@ function diagSheet(){
     + diagRow('Exact alarms', S.exactOk, 'ask-exact')
     + diagRow('Battery unrestricted', S.batteryOk, 'ask-battery')
     + '</div>';
-  h += '<div class="card tight"><div class="card-title">Last problem</div>'
-    + '<div class="card-sub">'+(S.lastIssue ? esc(S.lastIssue) : 'Nothing reported.')+'</div></div>';
-  h += '<div class="card tight"><div class="card-title">Next pre-alarm</div>'
-    + '<div class="card-sub">'+esc(S.nextText)+'</div></div>';
-  h += '<p class="small">If a night does not play, the reason shows here the next morning. The usual causes: the app was '
+  h += '<div class="sec"><div class="label">Last problem</div>'
+    + '<div class="sub">'+(S.lastIssue ? esc(S.lastIssue) : 'Nothing reported.')+'</div></div>';
+  h += '<div class="sec"><div class="label">Next pre-alarm</div>'
+    + '<div class="sub">'+esc(S.nextText)+'</div></div>';
+  h += '<p class="small" style="margin-top:18px">If a night does not play, the reason shows here the next morning. The usual causes: the app was '
     + 'force-stopped, battery saving blocked it, or the phone was in Do Not Disturb with media muted.</p>';
   h += '<p class="small center mt">Version '+esc(S.version)+'</p>';
   sheet(h);
 }
 function diagRow(t, ok, act){
   return '<div class="item"><div class="grow"><div class="t">'+t+'</div></div>'
-    + '<span class="pill '+(ok?'good':'warn')+'">'+(ok?'OK':'Fix')+'</span>'
-    + (ok ? '' : '<button class="btn" data-act="'+act+'">Open</button>')+'</div>';
+    + '<span class="val'+(ok?'':' accent')+'">'+(ok?'On':'Off')+'</span>'
+    + (ok ? '' : '<button class="link" data-act="'+act+'">Fix</button>')+'</div>';
 }
 
 function privacySheet(){
@@ -548,7 +546,7 @@ document.addEventListener('input', function(ev){
     var v = parseInt(el.value,10);
     S.baseVolume = v;
     native().save(JSON.stringify({ baseVolume: v }));
-    var lab = document.querySelector('.big.mono');
+    var lab = document.querySelector('.val.mono');
     if (lab) lab.textContent = v + '%';
   } else if (act === 'mixname') {
     mixDraftName = el.value;

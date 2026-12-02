@@ -297,7 +297,7 @@ public class MainActivity extends Activity {
         o.put("exactOk", Scheduler.exactAllowed(this));
         PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
         o.put("batteryOk", pm != null && pm.isIgnoringBatteryOptimizations(getPackageName()));
-        o.put("version", "1.0");
+        o.put("version", "1.1");
         return o;
     }
 
