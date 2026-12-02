@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:padding="14dp"
+    android:background="#12162A">
+
+    <TextView
+        android:id="@+id/wTitle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Soft Pre-Alarm"
+        android:textColor="#E8ECFF"
+        android:textSize="14sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/wSub"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:paddingTop="6dp"
+        android:text="Night is off"
+        android:textColor="#9AA4CC"
+        android:textSize="12sp" />
+
+    <Button
+        android:id="@+id/wButton"
+        android:layout_width="match_parent"
+        android:layout_height="40dp"
+        android:background="#8FA8FF"
+        android:text="Start night"
+        android:textAllCaps="false"
+        android:textColor="#0B1020"
+        android:textSize="13sp"
+        android:textStyle="bold" />
+</LinearLayout>

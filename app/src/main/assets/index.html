@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#0A0E1C">
+<title>Soft Pre-Alarm</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <div id="topbar">
+    <div class="brand">Soft Pre-Alarm</div>
+    <div class="dot"></div>
+  </div>
+  <main>
+    <section id="page-home" class="page on"></section>
+    <section id="page-sounds" class="page"></section>
+    <section id="page-profile" class="page"></section>
+  </main>
+</div>
+
+<div id="tabs">
+  <div class="tabbar">
+    <button class="tab on" data-tab="home"><span class="g">&#9789;</span>Home</button>
+    <button class="tab" data-tab="sounds"><span class="g">&#8779;</span>Sounds</button>
+    <button class="tab" data-tab="profile"><span class="g">&#9776;</span>Profile</button>
+  </div>
+</div>
+
+<div id="sheetwrap">
+  <div id="scrim" data-act="close-sheet"></div>
+  <div id="sheet"><div class="grab"></div><div id="sheetbody"></div></div>
+</div>
+<div id="toast"></div>
+<script src="app.js"></script>
+</body>
+</html>
